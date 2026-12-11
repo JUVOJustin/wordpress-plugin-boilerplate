@@ -72,42 +72,10 @@ All other tags produce stable releases that are eligible to become latest.
 
 ## PHP Version Configuration
 
-Changing the PHP version requires updates in multiple places.
+The minimum PHP version is **8.2**. When changing it, keep these settings in sync:
 
-### composer.json
-
-Update both the `require` constraint and the `config.platform` version:
-
-```json
-"require": {
-    "php": ">=8.0"
-},
-"config": {
-    "platform": {
-        "php": "8.0"
-    }
-}
-```
-
-Run `composer update` after changing these values.
-
-### Workflow files
-
-Update the PHP version in both workflow files that invoke `shivammathur/setup-php`:
-
-**`.github/workflows/setup.yml`**
-```yaml
-- uses: shivammathur/setup-php@v2
-  with:
-    php-version: '8.2'
-```
-
-**`.github/workflows/test-analyse.yml`**
-```yaml
-- uses: shivammathur/setup-php@v2
-  with:
-    php-version: '8.0'
-    tools: cs2pr
-```
-
-Also check `phpstan.neon` and `phpcs.xml` for any PHP-version-specific settings that may need updating.
+- The `Requires PHP` headers in `demo-plugin.php` and `README.txt`.
+- `require.php` and `config.platform.php` in the root and test Composer manifests. Refresh both lockfiles after changing them.
+- `phpVersion` in `.wp-env.json` and `.wp-env.test.json` for development and PHPUnit.
+- `php-version` in `setup.yml`, `test-analyse.yml`, and `deploy.yml` for the GitHub-hosted PHP steps.
+- `phpVersion` in `phpstan.neon` and `php_version` in `phpcs.xml`. Both use PHP's numeric version ID, `80200` for PHP 8.2.

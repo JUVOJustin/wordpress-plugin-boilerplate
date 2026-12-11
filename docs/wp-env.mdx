@@ -21,7 +21,7 @@ WP-CLI is provided by the environment. If you run i18n commands outside `wp-env`
 
 ## Configuration
 
-See `.wp-env.json` for the configuration. The setup uses `mappings` instead of the common `plugins: ["."]` approach and runs the containers with PHP 8.1.
+See `.wp-env.json` and `.wp-env.test.json` for the development and test configurations. Both run PHP 8.2 and use the Docker CLI image that provides WP-CLI 3. The setup uses `mappings` instead of the common `plugins: ["."]` approach.
 
 The test configuration prefers port 8889; locally, both configurations fall back to an available port.
 

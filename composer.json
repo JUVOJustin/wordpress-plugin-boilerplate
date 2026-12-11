@@ -61,7 +61,7 @@
     "phpcbf": "@php ./vendor/bin/phpcbf",
     "i18n:extract": "wp i18n make-pot . languages/demo-plugin.pot --exclude=resources,vendor,vendor-prefixed,node_modules && wp i18n update-po languages/demo-plugin.pot languages/",
     "i18n:compile": [
-      "help=$(PAGER=cat wp help i18n make-json --no-color) && case \"$help\" in *--no-purge*) wp i18n make-json languages/ --no-purge ;; *) wp i18n make-json languages/ ;; esac",
+      "wp i18n make-json languages/",
       "wp i18n make-mo languages/",
       "wp i18n make-php languages/"
     ]
@@ -93,7 +93,7 @@
   },
   "config": {
     "platform": {
-      "php": "8.0"
+      "php": "8.2"
     },
     "allow-plugins": {
       "phpstan/extension-installer": true,
@@ -102,6 +102,6 @@
     }
   },
   "require": {
-    "php": ">=8.0"
+    "php": ">=8.2"
   }
 }

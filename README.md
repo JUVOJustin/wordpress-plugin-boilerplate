@@ -44,6 +44,8 @@ Use this repo when you want to:
 
 ## Local Development
 
+Use PHP 8.2 or newer. The local and test `wp-env` environments run PHP 8.2 to exercise the supported minimum.
+
 After cloning the repository:
 
 ```bash
