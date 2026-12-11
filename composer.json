@@ -11,13 +11,13 @@
   ],
   "require-dev": {
     "composer/installers": "^2.3",
-    "phpstan/phpstan": "^2.2",
-    "phpstan/extension-installer": "^1.4",
-    "szepeviktor/phpstan-wordpress": "^2.0",
-    "php-stubs/wp-cli-stubs": "^2.12",
+    "phpstan/phpstan": "^2.4",
+    "phpstan/extension-installer": "^1.4.4",
+    "szepeviktor/phpstan-wordpress": "^2.0.5",
+    "php-stubs/wp-cli-stubs": "^3.0",
     "yoast/phpunit-polyfills": "^4.0",
     "wp-coding-standards/wpcs": "^3.4",
-    "wp-cli/wp-cli": "^2.12",
+    "wp-cli/wp-cli": "^3.0.1",
     "phpunit/phpunit": "^9.6"
   },
   "minimum-stability": "stable",

@@ -1,8 +1,8 @@
 {
   "name": "demo-plugin",
   "devDependencies": {
-    "@wordpress/env": "^11.13.0",
-    "@wordpress/scripts": "^34.1.0"
+    "@wordpress/env": "11.16.0",
+    "@wordpress/scripts": "^34.2.0"
   },
   "scripts": {
     "start": "wp-scripts start --blocks-manifest --experimental-modules",
