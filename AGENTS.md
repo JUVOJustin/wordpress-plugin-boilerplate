@@ -22,7 +22,6 @@ This plugin is a modern WordPress plugin with strict conventions and automated w
 
 ### Quality Assurance
 
-- **PHP runtime**: PHP 8.2 or newer. CI, wp-env, and the analysis tools target the 8.2 minimum.
 - **PHP**: PHPStan (`phpstan.neon`), PHPCS (`phpcs.xml`)
 - **JS**: ESLint (`eslint.config.cjs`)
 - **CI/CD**: GitHub Actions in `.github/workflows/`

@@ -154,7 +154,7 @@ class Demo_Plugin {
 		// Try to get WordPress filesystem. If not possible load it.
 		global $wp_filesystem;
 		if ( ! is_a( $wp_filesystem, 'WP_Filesystem_Base' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/file.php'; // @phpstan-ignore requireOnce.fileNotFound
+			require_once ABSPATH . 'wp-admin/includes/file.php';
 			WP_Filesystem();
 		}
 
@@ -179,7 +179,7 @@ class Demo_Plugin {
 				true
 			);
 
-			// Potentially add localize data
+			// Localize the script when data is provided.
 			if ( ! empty( $localize_data ) ) {
 				wp_localize_script(
 					self::PLUGIN_NAME . "/{$entry}",
@@ -188,7 +188,7 @@ class Demo_Plugin {
 				);
 			}
 
-			// Load JSON translations
+			// Load JSON translations.
 			wp_set_script_translations( self::PLUGIN_NAME . "/{$entry}", 'demo-plugin', DEMO_PLUGIN_PATH . 'languages/' );
 		}
 
