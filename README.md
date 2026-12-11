@@ -44,7 +44,6 @@ Use this repo when you want to:
 
 ## Local Development
 
-Use PHP 8.2 or newer. The local and test `wp-env` environments run PHP 8.2 to exercise the supported minimum.
 Use Node.js 24.18 or later in the 24.x series, or Node.js 26 or newer. CI uses the Node.js 24 series.
 
 After cloning the repository:
