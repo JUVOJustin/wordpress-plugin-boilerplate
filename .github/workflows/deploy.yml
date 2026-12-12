@@ -47,10 +47,10 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           extensions: zip
-          tools: wp-cli:3.0.1
+          tools: wp-cli
 
       - name: Install dist-archive
-        run: WP_CLI_COMPOSER_BINARY="$(command -v composer)" wp package install wp-cli/dist-archive-command:v3.2.3 --no-interaction
+        run: WP_CLI_COMPOSER_BINARY="$(command -v composer)" wp package install wp-cli/dist-archive-command:@stable --no-interaction
 
       - name: Set env
         run: |
