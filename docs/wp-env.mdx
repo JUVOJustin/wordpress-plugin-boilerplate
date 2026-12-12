@@ -6,8 +6,6 @@ description: Containerized WordPress development environment with @wordpress/env
 
 The plugin uses [@wordpress/env](https://developer.wordpress.org/block-editor/reference-guides/packages/packages-env/) to provide a consistent, containerized WordPress development environment. This is useful for local development and CI/CD pipelines where a full WordPress installation is required.
 
-Use Node.js 24.18 or later in the 24.x series, or Node.js 26 or newer.
-
 After cloning the repository:
 
 ```bash title="Terminal"
@@ -23,7 +21,7 @@ WP-CLI is provided by the environment. If you run i18n commands outside `wp-env`
 
 ## Configuration
 
-See `.wp-env.json` and `.wp-env.test.json` for the development and test configurations. Both run PHP 8.2 and use the Docker CLI image that provides WP-CLI 3. The setup uses `mappings` instead of the common `plugins: ["."]` approach.
+See `.wp-env.json` and `.wp-env.test.json` for the development and test configurations. The setup uses `mappings` instead of the common `plugins: ["."]` approach.
 
 The test configuration prefers port 8889; locally, both configurations fall back to an available port.
 

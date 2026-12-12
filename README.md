@@ -44,8 +44,6 @@ Use this repo when you want to:
 
 ## Local Development
 
-Use Node.js 24.18 or later in the 24.x series, or Node.js 26 or newer. CI uses the Node.js 24 series.
-
 After cloning the repository:
 
 ```bash
