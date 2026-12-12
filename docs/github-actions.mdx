@@ -56,7 +56,7 @@ Triggered when any tag is pushed.
    - `demo-plugin.php` (plugin header `Version:`)
    - `README.txt` (`Stable tag:`)
 
-2. **Build** — starts wp-env, compiles translations inside the container, then generates the distributable `.zip` with `wp dist-archive`. Files listed in `.distignore` (e.g. source maps, dev dependencies, test files) are automatically excluded from the archive — no manual cleanup needed.
+2. **Build** — compiles translations directly on the runner with WP-CLI, then builds the distributable ZIP with `wp dist-archive` and checks it without extracting it. Files matched by `.distignore` are excluded. This job does not start WordPress or Docker.
 
 3. **Persist stable release versions** — for stable tags only, the workflow commits the three changed files and pushes them back to the repository default branch. Stable releases are assumed to be created from that default branch.
 
@@ -72,42 +72,9 @@ All other tags produce stable releases that are eligible to become latest.
 
 ## PHP Version Configuration
 
-Changing the PHP version requires updates in multiple places.
+Keep these settings in sync when changing the minimum PHP version.
 
-### composer.json
-
-Update both the `require` constraint and the `config.platform` version:
-
-```json
-"require": {
-    "php": ">=8.0"
-},
-"config": {
-    "platform": {
-        "php": "8.0"
-    }
-}
-```
-
-Run `composer update` after changing these values.
-
-### Workflow files
-
-Update the PHP version in both workflow files that invoke `shivammathur/setup-php`:
-
-**`.github/workflows/setup.yml`**
-```yaml
-- uses: shivammathur/setup-php@v2
-  with:
-    php-version: '8.2'
-```
-
-**`.github/workflows/test-analyse.yml`**
-```yaml
-- uses: shivammathur/setup-php@v2
-  with:
-    php-version: '8.0'
-    tools: cs2pr
-```
-
-Also check `phpstan.neon` and `phpcs.xml` for any PHP-version-specific settings that may need updating.
+- The `Requires PHP` headers in `demo-plugin.php` and `README.txt`.
+- `require.php` and `config.platform.php` in the root and test Composer manifests. Refresh both lockfiles after changing them.
+- `phpVersion` in `.wp-env.json` and `.wp-env.test.json` for development and PHPUnit.
+- `php_version` in `phpcs.xml`, using PHP's numeric version ID.

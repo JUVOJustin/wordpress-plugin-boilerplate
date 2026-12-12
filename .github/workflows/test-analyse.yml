@@ -22,6 +22,10 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '^24.18.0'
+
       - name: Restore Node dependencies cache
         uses: actions/cache/restore@v5
         with:
@@ -58,7 +62,6 @@ jobs:
 
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.0'
           tools: cs2pr
 
       - name: PHPSTAN
@@ -79,6 +82,10 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '^24.18.0'
 
       - name: Restore PHP dependencies cache
         uses: actions/cache/restore@v5

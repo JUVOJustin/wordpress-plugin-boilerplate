@@ -3,6 +3,7 @@
 	"description": "Test-only dependencies for demo-plugin. Add premium or private plugins here.",
 	"license": "GPL-3.0-or-later",
 	"require": {
+		"php": ">=8.2",
 		"composer/installers": "^2.3"
 	},
 	"extra": {
@@ -13,6 +14,9 @@
 		}
 	},
 	"config": {
+		"platform": {
+			"php": "8.2"
+		},
 		"allow-plugins": {
 			"composer/installers": true
 		}

@@ -38,12 +38,12 @@ class Activator {
 			return;
 		}
 
-		// phpcs:disable Squiz.PHP.CommentedOutCode.Found
+		// phpcs:disable Squiz.PHP.CommentedOutCode.Found, Squiz.Commenting.InlineComment.InvalidEndChar
 
-		// Network deactivate
+		// Network deactivate.
 		// deactivate_plugins( $plugin, false, true );
 
-		// Activate on single site
+		// Activate on single site.
 		// activate_plugins( $plugin );
 
 		// phpcs:enable
