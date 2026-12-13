@@ -402,7 +402,7 @@ function remove_setup_docs(string $plugin_path): void
 	$marker       = 'BOILER' . 'PLATE-DOCS';
 	$start_marker = preg_quote($marker . '-START', '/');
 	$end_marker   = preg_quote($marker . '-END', '/');
-	$php_pattern  = '/^\s*\/\/\s*<' . $start_marker . '>.*?^\s*\/\/\s*<' . $end_marker . '>\s*\n?/ms';
+	$php_pattern  = '/^\s*\/\/\s*<' . $start_marker . '>.*?^\s*\/\/\s*<' . $end_marker . '>\h*\R?/ms';
 	$html_pattern = '/^\s*<!--\s*' . $start_marker . '\s*-->.*?^\s*<!--\s*' . $end_marker . '\s*-->\s*\n?/ms';
 
 	$iterator = create_filtered_file_iterator($plugin_path);

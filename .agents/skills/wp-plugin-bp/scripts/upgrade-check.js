@@ -12,13 +12,12 @@
  * meaningful.
  *
  * What it does:
- *   - Compares every upgradable "area" described in references/upgrade.md.
+ *   - Compares the areas defined in AREAS below.
  *   - Diffs config/source files, and produces version-mismatch tables for the
- *     composer.json / package.json dependency and script sections.
+ *     Composer and npm dependencies, runtime requirements and scripts.
  *   - Tolerates missing files and whole missing areas (very old plugins) by
  *     classifying them instead of crashing.
- *   - Prints a Markdown report to stdout whose final section tells the AI to fan
- *     out one subagent per area that needs review.
+ *   - Prints a Markdown summary and guidance for areas that need review.
  *
  * Usage:
  *   node upgrade-check.js [--target <dir>] [--ref <dir>] [--max-diff-lines <n>]
@@ -110,11 +109,10 @@ function main() {
 	};
 
 	process.stdout.write(renderMarkdown(report) + '\n');
-	process.exit(0);
 }
 
 /* ------------------------------------------------------------------ *
- * Area definitions (mirror references/upgrade.md "Upgradable parts") *
+ * Area definitions                                                   *
  * ------------------------------------------------------------------ */
 
 const AREAS = [
@@ -122,10 +120,13 @@ const AREAS = [
 		key: 'php-qa',
 		title: 'PHP & QA configuration',
 		confirmation: false,
-		refs: ['references/doc-i18n.mdx', 'references/doc-bundling.mdx'],
-		manifests: [{ rel: 'composer.json', kind: 'composer' }],
+		refs: ['references/doc-testing.mdx'],
+		manifests: [
+			{ rel: 'composer.json', kind: 'composer' },
+			{ rel: 'tests/composer.json', kind: 'composer' },
+		],
 		files: ['phpcs.xml', 'phpstan.neon', 'phpunit.xml.dist'],
-		hint: 'Sync dependency versions, QA config, and composer scripts. Adapt namespace/text-domain in any copied config.',
+		hint: 'Align PHP requirements in both Composer manifests, the plugin header and README.txt. Keep plugin-specific test dependencies.',
 	},
 	{
 		key: 'js-bundling',
@@ -133,8 +134,8 @@ const AREAS = [
 		confirmation: false,
 		refs: ['references/doc-bundling.mdx', 'references/doc-wp-env.mdx', 'references/doc-testing.mdx', 'references/doc-create-blocks.mdx'],
 		manifests: [{ rel: 'package.json', kind: 'npm' }],
-		files: ['webpack.config.js', '.wp-env.json', '.wp-env.test.json', 'tests/helpers/wp-env.mjs'],
-		hint: 'Sync npm deps, build/lint scripts, webpack entry points, and wp-env test helpers. Watch for new wp-scripts flags (e.g. --experimental-modules).',
+		files: ['webpack.config.js', 'eslint.config.cjs', '.wp-env.json', '.wp-env.test.json', 'tests/helpers/wp-env.mjs'],
+		hint: 'Check the Node requirement, build scripts and wp-env helpers together. Migrate custom .eslintrc rules to the flat config. Confirm build pipeline changes first.',
 	},
 	{
 		key: 'github-actions',
@@ -160,8 +161,9 @@ const AREAS = [
 	},
 	{
 		key: 'bootstrap',
-		title: 'Bootstrap file (@wordpress-plugin)',
+		title: 'Plugin bootstrap and activation',
 		confirmation: true,
+		files: ['src/Activator.php'],
 		discover: discoverBootstrap,
 		hint: 'Check the <text_domain_snake>_loaded action on plugins_loaded (priority 0, passes version) and the <NAMESPACE_UPPER>_VERSION constant mirroring PLUGIN_VERSION. Do not add a second version literal.',
 	},
@@ -171,7 +173,7 @@ const AREAS = [
 		confirmation: false,
 		refs: ['references/doc-i18n.mdx'],
 		custom: checkI18n,
-		hint: 'Verify i18n:extract / i18n:compile composer scripts and generated language-file expectations.',
+		hint: 'Check WP-CLI compatibility before changing i18n:compile. Verify that compilation preserves source .po files.',
 	},
 	{
 		key: 'abilities',
@@ -192,7 +194,7 @@ const AREAS = [
 		key: 'agents',
 		title: 'Agent configuration (.agents / skills)',
 		skip: true,
-		hint: 'Do NOT diff or copy .agents/skills as boilerplate source. Use `npx skills update -p` to refresh installed skills, and ask before removing local-only skills.',
+		hint: 'Manage skills separately with `npx skills update -p`.',
 	},
 ];
 
@@ -203,8 +205,8 @@ const AREAS = [
 // The main class is the src/*.php file that declares `const PLUGIN_VERSION`.
 function discoverMainClass(ctx) {
 	const find = (root) =>
-		listFiles(root, 'src')
-			.filter((rel) => rel.endsWith('.php') && rel.split('/').length === 2)
+		listFiles(root, 'src', false)
+			.filter((rel) => rel.endsWith('.php'))
 			.filter((rel) => /PLUGIN_VERSION/.test(safeRead(path.join(root, rel)) || ''));
 	return unionRel(find(ctx.target), find(ctx.ref));
 }
@@ -212,8 +214,8 @@ function discoverMainClass(ctx) {
 // The bootstrap file is the root-level *.php containing the @wordpress-plugin marker.
 function discoverBootstrap(ctx) {
 	const find = (root) =>
-		listFiles(root, '.')
-			.filter((rel) => rel.endsWith('.php') && !rel.includes('/'))
+		listFiles(root, '.', false)
+			.filter((rel) => rel.endsWith('.php'))
 			.filter((rel) => /@wordpress-plugin/.test(safeRead(path.join(root, rel)) || ''));
 	return unionRel(find(ctx.target), find(ctx.ref));
 }
@@ -286,7 +288,7 @@ function evaluateArea(area, ctx) {
 function rollupStatus(result) {
 	const fileStatuses = result.files.map((f) => f.status);
 	const manifestHasMismatch = result.manifests.some(
-		(m) => m.error || (m.mismatches && m.mismatches.length > 0)
+		(m) => m.error || [...m.mismatches, ...m.scriptDiffs].some((change) => change.kind !== 'extra')
 	);
 
 	const needsReview =
@@ -365,8 +367,8 @@ function makeDiff(tPath, rPath, ctx) {
  * ----------------------- */
 
 const MANIFEST_SECTIONS = {
-	composer: { deps: ['require', 'require-dev'], scripts: 'scripts' },
-	npm: { deps: ['dependencies', 'devDependencies'], scripts: 'scripts' },
+	composer: ['require', 'require-dev', 'config.platform'],
+	npm: ['dependencies', 'devDependencies', 'engines'],
 };
 
 function compareManifest(manifest, ctx) {
@@ -400,26 +402,26 @@ function compareManifest(manifest, ctx) {
 		return out;
 	}
 
-	const sections = MANIFEST_SECTIONS[kind];
-	for (const section of sections.deps) {
-		const tdeps = t.data[section] || {};
-		const rdeps = r.data[section] || {};
+	for (const section of MANIFEST_SECTIONS[kind]) {
+		const versions = (data) => section.split('.').reduce((value, key) => value?.[key], data) ?? {};
+		const tdeps = versions(t.data);
+		const rdeps = versions(r.data);
 		for (const pkg of unionRel(Object.keys(tdeps), Object.keys(rdeps))) {
 			const tv = tdeps[pkg];
 			const rv = rdeps[pkg];
 			if (tv === rv) continue;
-			out.mismatches.push({ section, pkg, target: tv || null, ref: rv || null, kind: classifyKind(tv, rv) });
+			out.mismatches.push({ section, pkg, target: tv, ref: rv, kind: classifyKind(tv, rv) });
 		}
 	}
 
 	// Compare the scripts object (string equality per key).
-	const tScripts = t.data[sections.scripts] || {};
-	const rScripts = r.data[sections.scripts] || {};
+	const tScripts = t.data.scripts || {};
+	const rScripts = r.data.scripts || {};
 	for (const name of unionRel(Object.keys(tScripts), Object.keys(rScripts))) {
 		const tv = scriptToString(tScripts[name]);
 		const rv = scriptToString(rScripts[name]);
 		if (tv === rv) continue;
-		out.scriptDiffs.push({ name, target: tv || null, ref: rv || null, kind: classifyKind(tv, rv) });
+		out.scriptDiffs.push({ name, target: tv, ref: rv, kind: classifyKind(tv, rv) });
 	}
 
 	return out;
@@ -427,7 +429,7 @@ function compareManifest(manifest, ctx) {
 
 function scriptToString(v) {
 	if (v === undefined) return undefined;
-	return Array.isArray(v) ? v.join(' && ') : String(v);
+	return Array.isArray(v) ? JSON.stringify(v) : String(v);
 }
 
 // Classify a target-vs-reference value pair: only in reference = missing (upstream
@@ -510,22 +512,17 @@ function renderMarkdown(report) {
 	}
 	L.push('');
 
-	// Per-area detail.
+	// Only expand areas that need attention.
 	for (const a of report.areas) {
-		if (a.status === 'skipped') {
-			L.push(`## ${a.title} — skipped`);
-			L.push('');
-			for (const n of a.notes) L.push(`> ${n}`);
-			L.push('');
-			continue;
-		}
 		if (a.status === 'external') {
 			L.push(...renderExternalArea(a));
 			continue;
 		}
+		if (a.status !== 'review') continue;
 		L.push(`## ${a.title} — ${statusBadge(a.status)}`);
 		L.push('');
 		if (a.confirmation) L.push('> ⚠️ Confirmation required before applying changes in this area.');
+		if (a.hint) L.push(`> ${a.hint}`);
 		if (a.refs.length) L.push(`> Reference docs to consult: ${a.refs.map((r) => `\`${r}\``).join(', ')}`);
 		L.push('');
 
@@ -534,29 +531,23 @@ function renderMarkdown(report) {
 
 		// Manifests (dependency + script mismatch tables).
 		for (const m of a.manifests) {
-			L.push(...renderManifest(m));
+			if (m.error || m.mismatches.length || m.scriptDiffs.length) L.push(...renderManifest(m));
 		}
 
 		// Files.
 		const interesting = a.files.filter((f) => f.status !== 'absent' && f.status !== 'identical');
-		const quiet = a.files.filter((f) => f.status === 'identical');
 		if (interesting.length) {
 			L.push('### Files');
 			L.push('');
 			for (const f of interesting) L.push(...renderFile(f));
 		}
-		if (quiet.length) {
-			L.push(`_Identical: ${quiet.map((f) => `\`${f.rel}\``).join(', ')}_`);
-			L.push('');
-		}
-		if (!interesting.length && !quiet.length && !a.manifests.length && !a.notes.length) {
-			L.push('_No relevant files found in either plugin._');
-			L.push('');
-		}
 	}
 
-	// Next steps for the AI.
-	L.push(...renderNextSteps(report));
+	if (report.areas.some((a) => a.status === 'review')) {
+		L.push('Group related changes, preserve plugin-specific behavior and verify as described in `references/upgrade.md`.');
+	} else {
+		L.push('No local areas need review.');
+	}
 	return L.join('\n');
 }
 
@@ -577,13 +568,11 @@ function renderManifest(m) {
 	if (m.mismatches.length) {
 		L.push('Dependency / version mismatches:');
 		L.push('');
-		L.push('| Section | Package | Your plugin | Upstream | Action |');
+		L.push('| Section | Name | Your plugin | Upstream | Action |');
 		L.push('| --- | --- | --- | --- | --- |');
 		for (const x of m.mismatches) {
 			L.push(
-				`| ${x.section} | \`${x.pkg}\` | ${x.target || '—'} | ${x.ref || '—'} | ${mismatchAction(
-					x.kind
-				)} |`
+				`| ${x.section} | \`${x.pkg}\` | ${codeCell(x.target)} | ${codeCell(x.ref)} | ${mismatchAction(x.kind)} |`
 			);
 		}
 		L.push('');
@@ -673,75 +662,6 @@ function renderExternalArea(a) {
 	return L;
 }
 
-function renderNextSteps(report) {
-	const L = [];
-	L.push('---');
-	L.push('');
-	L.push('## How to act on this report (instructions for the AI)');
-	L.push('');
-	const review = report.areas.filter((a) => a.status === 'review');
-	const external = report.areas.filter((a) => a.status === 'external');
-
-	if (!review.length && !external.length) {
-		L.push(
-			'No areas need review — your plugin matches the upstream reference. Run the verification steps in `references/upgrade.md` and remove `tmp/plugin-ref`.'
-		);
-		L.push('');
-		return L;
-	}
-
-	if (review.length) {
-		L.push(
-			`Spawn ONE subagent per area marked **review** below, in parallel (single message, multiple Agent calls). ` +
-				`Each subagent owns exactly one area: it reads the diffs/mismatches in this report, reads the listed reference docs, ` +
-				`then proposes (and, once confirmed where required, applies) scoped patches — never wholesale file replacement. ` +
-				`After copying upstream code, adapt namespace, text domain, paths, and plugin-specific behavior.`
-		);
-		L.push('');
-	} else {
-		L.push('No areas require local changes.');
-		L.push('');
-	}
-
-	L.push('Hard rules:');
-	L.push('- Do NOT diff or copy `.agents/skills`; refresh with `npx skills update -p` instead.');
-	L.push('- Confirm with the user before changing areas flagged "Confirmation required".');
-	L.push('- Areas marked **not-applicable** are absent in both plugins — skip them.');
-	if (external.length) {
-		L.push(
-			'- Areas marked **external** are managed outside the plugin (monorepo root). Do NOT add plugin-local copies; verify the external location instead.'
-		);
-	}
-	L.push('');
-
-	if (review.length) {
-		L.push(`Dispatch ${review.length} subagent(s):`);
-		L.push('');
-		for (const a of review) {
-			L.push(`### Subagent: ${a.title}${a.confirmation ? ' (confirmation required)' : ''}`);
-			const docs = a.refs.length ? a.refs.join(', ') : 'none';
-			L.push(
-				`Compare and reconcile the "${a.title}" area between this plugin and \`${report.ref}\`. ` +
-					`${a.hint} Reference docs to read first: ${docs}. ` +
-					`Use the mismatches and diffs for this area from the upgrade report as your starting point.`
-			);
-			L.push('');
-		}
-	}
-
-	if (external.length) {
-		L.push('### Externally-managed areas (monorepo)');
-		L.push(
-			`${external.length} area(s) were marked \`--external\`: ${external.map((a) => a.title).join(', ')}. ` +
-				`Do NOT add plugin-local copies of these. Instead verify the monorepo root (or wherever the area is owned) ships current equivalents — ` +
-				`often renamed with a per-repo prefix (e.g. \`<prefix>-deploy.yml\` for \`deploy.yml\`) — and reconcile only genuine plugin-local overrides flagged in each area's section above.`
-		);
-		L.push('');
-	}
-
-	return L;
-}
-
 /* ----------------------- *
  * Small render helpers    *
  * ----------------------- */
@@ -766,13 +686,13 @@ function statusBadge(status) {
 function mismatchAction(kind) {
 	if (kind === 'missing') return 'add (upstream-only)';
 	if (kind === 'extra') return 'keep (plugin-specific)';
-	return 'update version';
+	return 'review change';
 }
 
 function areaOneLiner(a) {
-	if (a.status === 'skipped') return 'Not compared (agent config).';
+	if (a.status === 'skipped') return a.hint;
 	if (a.status === 'not-applicable') return 'Absent in both plugins.';
-	if (a.status === 'clean') return 'Matches upstream.';
+	if (a.status === 'clean') return 'No upstream changes to apply.';
 	if (a.status === 'external') {
 		const upstream = a.files.filter((f) => f.status === 'missing-in-target').length;
 		const local = a.files.filter((f) => f.status === 'differs' || f.status === 'only-in-target').length;
@@ -796,9 +716,8 @@ function areaOneLiner(a) {
 }
 
 function codeCell(v) {
-	if (!v) return '—';
-	const s = String(v).replace(/\|/g, '\\|');
-	return '`' + (s.length > 80 ? s.slice(0, 77) + '...' : s) + '`';
+	if (v === undefined) return '—';
+	return '`' + String(v).replace(/\|/g, '\\|') + '`';
 }
 
 /* ----------------------- *
@@ -808,9 +727,7 @@ function codeCell(v) {
 function detectIdentity(root) {
 	const identity = { name: null, namespace: null, textDomain: null };
 	// Bootstrap header for name + text domain.
-	const bootstraps = listFiles(root, '.').filter(
-		(rel) => rel.endsWith('.php') && !rel.includes('/')
-	);
+	const bootstraps = listFiles(root, '.', false).filter((rel) => rel.endsWith('.php'));
 	for (const rel of bootstraps) {
 		const content = safeRead(path.join(root, rel)) || '';
 		if (!/@wordpress-plugin/.test(content)) continue;
@@ -836,7 +753,7 @@ function detectIdentity(root) {
  * Filesystem + git utils  *
  * ----------------------- */
 
-function listFiles(root, sub) {
+function listFiles(root, sub, recursive = true) {
 	const base = path.join(root, sub);
 	if (!isDir(base)) return [];
 	const out = [];
@@ -849,7 +766,7 @@ function listFiles(root, sub) {
 		}
 		for (const e of entries) {
 			const abs = path.join(dir, e.name);
-			if (e.isDirectory()) walk(abs);
+			if (recursive && e.isDirectory()) walk(abs);
 			else if (e.isFile()) out.push(path.relative(root, abs).split(path.sep).join('/'));
 		}
 	};
