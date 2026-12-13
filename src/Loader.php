@@ -142,7 +142,6 @@ class Loader {
 
 		$category_class = $ability_class::get_category();
 
-		// @phpstan-ignore function.alreadyNarrowedType
 		if ( ! class_exists( $category_class ) || ! is_subclass_of( $category_class, Ability_Category_Interface::class ) ) {
 			return;
 		}
@@ -233,14 +232,14 @@ class Loader {
 			);
 		}
 
-		// Check if WP_CLI is available
+		// Check if WP_CLI is available.
 		if ( ! empty( $this->cli ) && class_exists( 'WP_CLI' ) ) {
 			foreach ( $this->cli as $name => $data ) {
 				\WP_CLI::add_command( $name, $data['instance'], $data['args'] );
 			}
 		}
 
-		// Register WordPress Abilities
+		// Register WordPress abilities.
 		if ( ! empty( $this->abilities ) && function_exists( 'wp_register_ability' ) ) {
 			add_action( 'wp_abilities_api_categories_init', array( $this, 'do_register_ability_categories' ) );
 			add_action( 'wp_abilities_api_init', array( $this, 'do_register_abilities' ) );

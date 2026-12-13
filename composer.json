@@ -11,13 +11,13 @@
   ],
   "require-dev": {
     "composer/installers": "^2.3",
-    "phpstan/phpstan": "^2.2",
-    "phpstan/extension-installer": "^1.4",
-    "szepeviktor/phpstan-wordpress": "^2.0",
-    "php-stubs/wp-cli-stubs": "^2.12",
+    "phpstan/phpstan": "^2.4",
+    "phpstan/extension-installer": "^1.4.4",
+    "szepeviktor/phpstan-wordpress": "^2.0.5",
+    "php-stubs/wp-cli-stubs": "^3.0",
     "yoast/phpunit-polyfills": "^4.0",
     "wp-coding-standards/wpcs": "^3.4",
-    "wp-cli/wp-cli": "^2.12",
+    "wp-cli/wp-cli": "^3.0.1",
     "phpunit/phpunit": "^9.6"
   },
   "minimum-stability": "stable",
@@ -60,7 +60,11 @@
     "phpcs:ci": "@phpcs --report-checkstyle=./phpcs-report.xml",
     "phpcbf": "@php ./vendor/bin/phpcbf",
     "i18n:extract": "wp i18n make-pot . languages/demo-plugin.pot --exclude=resources,vendor,vendor-prefixed,node_modules && wp i18n update-po languages/demo-plugin.pot languages/",
-    "i18n:compile": "wp i18n make-json languages/ --no-purge && wp i18n make-mo languages/ && wp i18n make-php languages/"
+    "i18n:compile": [
+      "wp i18n make-json languages/",
+      "wp i18n make-mo languages/",
+      "wp i18n make-php languages/"
+    ]
   },
   "extra": {
     "installer-paths": {
@@ -89,7 +93,7 @@
   },
   "config": {
     "platform": {
-      "php": "8.0"
+      "php": "8.2"
     },
     "allow-plugins": {
       "phpstan/extension-installer": true,
@@ -98,6 +102,6 @@
     }
   },
   "require": {
-    "php": ">=8.0"
+    "php": ">=8.2"
   }
 }

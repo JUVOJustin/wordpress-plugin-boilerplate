@@ -1,8 +1,8 @@
 {
   "name": "demo-plugin",
   "devDependencies": {
-    "@wordpress/env": "^11.13.0",
-    "@wordpress/scripts": "^34.1.0"
+    "@wordpress/env": "^12.3.0",
+    "@wordpress/scripts": "^37.3.0"
   },
   "scripts": {
     "start": "wp-scripts start --blocks-manifest --experimental-modules",
@@ -22,5 +22,8 @@
     "env:test:stop": "wp-env stop --config=.wp-env.test.json",
     "env:test:cli": "wp-env run cli --config=.wp-env.test.json --env-cwd=wp-content/plugins/demo-plugin",
     "test:php": "npm run env:test:start && npm run env:test:cli -- bash -lc 'composer install --working-dir=tests --no-interaction && vendor/bin/phpunit'"
+  },
+  "engines": {
+    "node": "^24.18.0 || >=26.0.0"
   }
 }

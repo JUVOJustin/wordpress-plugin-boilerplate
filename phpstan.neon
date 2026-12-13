@@ -1,7 +1,5 @@
 parameters:
     level: 6
-    # Inline ignores cover diagnostics that vary with the configured PHP runtime.
-    reportUnmatchedIgnoredErrors: false
     paths:
         - demo-plugin.php
         - src/

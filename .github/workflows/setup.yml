@@ -59,14 +59,12 @@ jobs:
       - name: Setup PHP
         if: steps.php-cache.outputs.cache-hit != 'true'
         uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.2'
 
       - name: Setup Node
         if: steps.node-cache.outputs.cache-hit != 'true'
         uses: actions/setup-node@v6
         with:
-          node-version: '24'
+          node-version: '^24.18.0'
 
       - name: Install Composer dependencies
         if: steps.php-cache.outputs.cache-hit != 'true'
