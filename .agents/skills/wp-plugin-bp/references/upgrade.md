@@ -1,58 +1,69 @@
-# Upgrade Command
+# Upgrade a plugin
 
-Sync this WordPress plugin with the latest upstream project conventions. Upgrade work is fragile, so follow this workflow in order.
+Compare the plugin with a fresh upstream checkout using the plugin's own identity. Keep the upgrade within the requested scope.
 
-## Confirmation Rules
+## Get the current upgrade skill
 
-The upgrade report flags which areas require confirmation; these rules are the policy behind that flag.
-
-Ask for confirmation before:
-
-- Replacing or significantly restructuring files such as `Loader.php` or the main plugin class
-- Changing build tools or the asset pipeline
-- Modifying CI/CD workflows
-- Adding new architectural patterns such as Abilities API or blocks
-- Deleting resources belonging to plugin features
-
-Proceed without confirmation for:
-
-- Updating dependency versions
-- Adding or renaming scripts with equivalent functionality
-- Syncing QA config files
-- Installing or updating `.agents/skills` with `npx skills add`
-
-## Identity Replacement Script
-
-Use `scripts/plugin-replace.php` from this skill for deterministic identity replacement. This avoids manual search-and-replace across copied upstream files.
-
-### Determine the target plugin identity
-
-Read these sources from the target plugin:
-
-- **plugin-name**: `Plugin Name:` header in the root plugin PHP file containing `@wordpress-plugin`
-- **plugin-text-domain**: `Text Domain:` header in the same file
-- **plugin-namespace**: the PSR-4 namespace mapped to `src/` in `composer.json`, or the namespace declaration in `src/*.php`
-
-### Apply replacements on the cloned reference
-
-Preserve the freshly cloned checker because setup cleanup removes `.agents`, then run the replacement script from the clone:
+From the target plugin root, clone the upstream **default branch** once, even for a tagged release. Use the plugin's documented upstream URL in place of the example below. If the upstream is unclear, ask the user.
 
 ```bash
-cp tmp/plugin-ref/.agents/skills/wp-plugin-bp/scripts/upgrade-check.js tmp/plugin-upgrade-check.js
+set -euo pipefail
+work="$(mktemp -d)"
+upstream="$work/upstream"
+git clone --depth 1 https://github.com/JUVOJustin/wordpress-plugin-boilerplate "$upstream"
+skill="$upstream/.agents/skills/wp-plugin-bp"
+```
 
-php tmp/plugin-ref/.agents/skills/wp-plugin-bp/scripts/plugin-replace.php \
-  --path tmp/plugin-ref \
+Read `$skill/references/upgrade.md` and continue from the preparation step using this clone. It supplies both scripts and the guides linked from the report, even if the locally installed skill is outdated. Keep it intact until verification is complete.
+
+## Prepare the reference
+
+Read `Plugin Name:` and `Text Domain:` from the target's root PHP file with `@wordpress-plugin`. Get the namespace from the Composer PSR-4 mapping for `src/` or the namespace declaration in `src/*.php`. Substitute those values below.
+
+Leave `tag` empty for the latest upstream changes or set it to the requested release tag. Export that revision to a separate directory. Run `--cleanup-setup` **only on this export**. It rewrites the identity, removes setup-only files and `.agents/`, and empties `docs/`.
+
+```bash
+tag=''
+revision=HEAD
+if [ -n "$tag" ]; then
+  git -C "$upstream" fetch --depth 1 origin "refs/tags/$tag"
+  revision=FETCH_HEAD
+fi
+ref="$work/reference"
+mkdir "$ref"
+git -C "$upstream" archive "$revision" | tar -x -C "$ref"
+php "$skill/scripts/plugin-replace.php" \
+  --path "$ref" \
   --plugin-name "My Awesome Plugin" \
   --plugin-namespace "My_Awesome_Plugin" \
   --plugin-text-domain "my-awesome-plugin" \
   --cleanup-setup
+node "$skill/scripts/upgrade-check.js" --target . --ref "$ref"
 ```
 
-This pass replaces placeholders in plugin files, strips setup-only docs sections, empties `docs/`, removes setup-only files, and deletes `.agents/`. It does not rewrite skill files; initialized plugins can reinstall current skills from upstream with `npx skills add`. Later diffs should compare the target plugin against `tmp/plugin-ref/`, not against the untouched upstream clone.
+Stop if any step fails. Compare the target only with the rewritten `$ref`. The checker prints a Markdown summary, dependency and script differences, and file patches without modifying the target. Use `--max-diff-lines <n>` to limit each patch.
 
-### Rename an already-customized plugin
+**Monorepos** can append `--external github-actions,file-control` to the same Node command. Verify equivalents at the monorepo root and reconcile any genuine local overrides. Avoid duplicating shared files in the plugin. Supported keys are `php-qa`, `js-bundling`, `github-actions`, `loader`, `main-class`, `bootstrap`, `i18n`, `abilities` and `file-control`.
 
-Pass the current identity as `--source-plugin-*` options and the desired identity as the regular `--plugin-*` options:
+## Apply the report
+
+- Review every area marked `review` within the requested scope. Skip `clean`, `not-applicable` and `skipped`. Missing files in older plugins are candidates to evaluate individually.
+- The upstream checker defines the areas and their guidance. Use its hints, diffs and confirmation flags. Load only the relevant `references/` paths under `$skill`.
+- Group related edits into one plan. If delegating independent areas, pass along each area's findings and guides. Keep edits to shared files such as `composer.json` together.
+- Confirm flagged changes together before editing. Always confirm CI/CD and build pipeline changes, replacing or restructuring the loader or main class, introducing architectural patterns such as blocks or abilities, and deleting feature resources.
+- Apply routine dependency, equivalent script and QA updates directly. Prefer scoped patches. Adapt namespaces, text domains and paths while preserving plugin-specific behavior, dependencies, scripts and translations.
+- Manage installed skills separately with `npx skills update -p` or `npx skills add`. Never diff or copy the cloned skills into the target. Ask before removing local-only skills.
+
+## Verify
+
+1. Update affected lockfiles in the plugin. Never copy the reference lockfiles. Run a targeted `composer update` for changed dependencies in each affected directory, including `tests/`.
+2. Run `npm install` for npm changes. If an old lockfile causes `ERESOLVE` after a major wp-scripts upgrade, try `npm update --package-lock-only`, review the wider dependency changes, then run `npm ci`. Resolve genuine peer conflicts before continuing.
+3. Run the affected checks. Use `composer run phpstan` and `composer run phpcs` for PHP, `npm run build`, `npm run lint:js` and `npm run lint:style` for assets, and `npm run test:php` for runtime or test changes. Build before running application tests.
+4. Repeat the same checker command against `$ref`. Explain intentional differences and any skipped checks, then remove the temporary `$work` directory containing both the clone and the export.
+
+## Separate task — rename an existing plugin
+
+Pass the current identity as `--source-plugin-*` options and the desired identity as the regular `--plugin-*` options. Omit `--cleanup-setup` when renaming.
 
 ```bash
 php .agents/skills/wp-plugin-bp/scripts/plugin-replace.php \
@@ -64,67 +75,3 @@ php .agents/skills/wp-plugin-bp/scripts/plugin-replace.php \
   --plugin-namespace "Better_Plugin" \
   --plugin-text-domain "better-plugin"
 ```
-
-## Main Upgrade Workflow
-
-1. Clone a fresh upstream reference. Prefer the upstream URL documented in the plugin repository; if no upstream is documented, ask the user for it:
-   ```bash
-   git clone --depth 1 <upstream-url> tmp/plugin-ref
-   ```
-2. Determine the target plugin identity from the plugin being updated.
-3. Preserve the cloned checker and run the replacement script as shown above.
-4. Run the automated upgrade check to generate the comparison report:
-   ```bash
-   node tmp/plugin-upgrade-check.js \
-     --target . --ref tmp/plugin-ref
-   ```
-   Pass `--ref` the path where you actually cloned the reference; it accepts any
-   absolute or relative path, so the clone does not have to live in `tmp/plugin-ref`.
-   The script compares every upgradable part against the rewritten reference and prints a
-   Markdown report to stdout: dependency/version mismatch tables, script mismatches, and
-   per-file diffs, with each area marked `clean`, `review`, `not-applicable`, or `skipped`.
-   Old plugins missing most areas are handled gracefully (absent files are classified, not
-   errors). Use `--max-diff-lines` to cap diff size. Read the report's "How to act on this
-   report" section: it lists exactly which areas need review and gives a ready-to-use task
-   for each subagent.
-
-   **Monorepos:** if the plugin lives in a monorepo where some areas are owned at the repo
-   root rather than per-plugin (commonly CI workflows and ignore files, sometimes renamed
-   with a per-repo prefix), pass `--external <area-keys>` so the report does not flag those
-   upstream files as "missing → adopt". Example:
-   ```bash
-   node tmp/plugin-ref/.agents/skills/wp-plugin-bp/scripts/upgrade-check.js \
-     --target . --ref tmp/plugin-ref --external github-actions,file-control
-   ```
-   Those areas are reported as `external`: the report lists the upstream files to verify at
-   the monorepo root and surfaces any genuine plugin-local overrides to reconcile, instead of
-   proposing local copies. Valid keys: `php-qa`, `js-bundling`, `github-actions`, `loader`,
-   `main-class`, `bootstrap`, `i18n`, `abilities`, `file-control`.
-5. Determine parts to upgrade. Default to every area the report marked `review`; if the
-   user named a scope, restrict to those areas.
-6. Apply upgrade. Per part marked `review`, use one subagent, seeded with that area's
-   diffs/mismatches from the report and the reference docs the report lists for it.
-7. Verify and clean up:
- - run `composer install` and `npm install` if dependency files changed
- - run `npm run build`
- - run `composer run phpstan` and `composer run phpcs`
- - run `npm run lint:js` and `npm run lint:style` when JS or styles changed
- - run `npm run test:php` when PHPUnit behavior changed
- - remove `tmp/plugin-ref` and `tmp/plugin-upgrade-check.js`
-
-## Per-area guidance
-
-`upgrade-check.js` is the source of truth for the upgradable parts. For every area it marks
-`review`, the report inlines the files and diffs, the reference docs to consult, whether
-confirmation is required, and a ready-to-use subagent task. Follow that task — there is no
-separate area checklist to keep in sync here. Areas marked `clean`, `not-applicable`, or
-`skipped` need no work.
-
-When applying any area:
-
-- Prefer scoped patches over replacing whole files.
-- After copying upstream code, adapt namespace, text domain, paths, and plugin-specific behavior.
-- Never diff or copy `.agents/skills` as boilerplate source; refresh with `npx skills update -p` and ask before removing local-only skills.
-
-The reference docs the report names live under `references/` (e.g. `references/doc-bundling.mdx`).
-Load only the ones the report points to for the areas you are changing.
