@@ -5,8 +5,8 @@
  * upgrade-check.js
  *
  * Self-contained upgrade comparison report for WordPress plugins based on the
- * boilerplate. Run this AFTER cloning the upstream reference and running
- * `plugin-replace.php` against that clone with the TARGET plugin's identity.
+ * boilerplate. Run both scripts from the fresh upstream clone. First run
+ * `plugin-replace.php` on a separate export with the TARGET plugin's identity.
  * Because the reference has already been rewritten to the target identity,
  * file paths, namespaces, and text domains line up, so a path-based diff is
  * meaningful.
@@ -24,9 +24,7 @@
  *                         [--external <area-keys>]
  *
  *   --target           Plugin being upgraded. Default: current directory.
- *   --ref              Path to the rewritten upstream reference clone. Accepts
- *                      any absolute or relative path, so the clone does not have
- *                      to live in the default location.
+ *   --ref              Absolute or relative path to the rewritten export.
  *                      Default: <target>/tmp/plugin-ref
  *   --max-diff-lines   Truncate each file diff to N lines. Default: 160.
  *   --external         Comma-separated area keys that are managed OUTSIDE the
@@ -81,11 +79,8 @@ function main() {
 	if (!isDir(ref)) {
 		fatal(
 			`Reference directory not found: ${ref}\n` +
-				'Clone the upstream reference and run plugin-replace.php against it first:\n' +
-				'  git clone --depth 1 <upstream-url> tmp/plugin-ref\n' +
-				'  php tmp/plugin-ref/.agents/skills/wp-plugin-bp/scripts/plugin-replace.php \\\n' +
-				'    --path tmp/plugin-ref --plugin-name "..." --plugin-namespace "..." \\\n' +
-				'    --plugin-text-domain "..." --cleanup-setup'
+				'Follow references/upgrade.md in the upstream skill to prepare a separate export. ' +
+				'Pass its directory with --ref.'
 		);
 	}
 
@@ -492,6 +487,8 @@ function renderMarkdown(report) {
 	L.push(`- Generated: ${report.generatedAt}`);
 	L.push(`- Target plugin: \`${report.target}\``);
 	L.push(`- Upstream reference: \`${report.ref}\``);
+	const skill = path.resolve(__dirname, '..');
+	if (isDir(path.join(skill, 'references'))) L.push(`- Skill directory: \`${skill}\``);
 	if (report.identity.name || report.identity.namespace || report.identity.textDomain) {
 		L.push(
 			`- Detected identity: name="${report.identity.name || '?'}", namespace="${
@@ -856,14 +853,14 @@ function printHelp() {
 		[
 			'upgrade-check.js — upgrade comparison report for boilerplate-based WordPress plugins',
 			'',
-			'Run AFTER cloning the upstream reference and running plugin-replace.php against it',
-			'with the target plugin identity.',
+			'Run both scripts from the fresh upstream clone. Prepare a separate export with',
+			'plugin-replace.php and the target identity as described in references/upgrade.md.',
 			'',
 			'Usage:',
 			'  node upgrade-check.js [--target <dir>] [--ref <dir>] [--max-diff-lines <n>] [--external <keys>]',
 			'',
 			'  --target           Plugin being upgraded (default: cwd)',
-			'  --ref              Path to the rewritten upstream reference clone;',
+			'  --ref              Path to the rewritten upstream export,',
 			'                     any absolute or relative path (default: <target>/tmp/plugin-ref)',
 			'  --max-diff-lines   Truncate each file diff to N lines (default: 160)',
 			'  --external         Comma-separated area keys managed outside the plugin (monorepo root):',

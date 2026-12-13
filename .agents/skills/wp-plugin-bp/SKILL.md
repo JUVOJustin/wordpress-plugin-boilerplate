@@ -52,7 +52,7 @@ Do not continue with generic WordPress advice when a task applies. The task refe
 ## Skill Scripts
 
 - `scripts/plugin-replace.php`: deterministic identity replacement and setup cleanup helper. Use this script for initialization and upgrade reference rewrites instead of hand-editing placeholders.
-- `scripts/upgrade-check.js` compares a plugin with a prepared upstream checkout or release. Follow [references/upgrade.md](references/upgrade.md) to review the differences, apply scoped changes and verify the result.
+- For upgrades, [clone upstream first](references/upgrade.md). Use the clone's current guide, scripts and references throughout. Run `scripts/upgrade-check.js` against a separate, initialized copy of the requested version.
 
 ## Environment
 
