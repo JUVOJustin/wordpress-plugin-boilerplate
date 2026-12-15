@@ -188,8 +188,10 @@ class Demo_Plugin {
 				);
 			}
 
-			// Load JSON translations.
-			wp_set_script_translations( self::PLUGIN_NAME . "/{$entry}", 'demo-plugin', DEMO_PLUGIN_PATH . 'languages/' );
+			// Translations add wp-i18n to the page, so register them only for bundles that use it.
+			if ( in_array( 'wp-i18n', $asset['dependencies'], true ) ) {
+				wp_set_script_translations( self::PLUGIN_NAME . "/{$entry}", 'demo-plugin', DEMO_PLUGIN_PATH . 'languages/' );
+			}
 		}
 
 		if ( $filesystem->exists( DEMO_PLUGIN_PATH . "build/{$entry}.css" ) ) {
