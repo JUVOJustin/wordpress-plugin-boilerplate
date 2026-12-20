@@ -129,6 +129,7 @@ function apply_replacements(string $plugin_path, string $plugin_name, string $pl
 				'.*\.json',
 				'.*\.github\/.*\.(yml|md)',
 				'.*\.neon',
+				'.*\/phpcs\.xml(\.dist)?',
 				'.*\.po',
 				'.*\.pot',
 			),
