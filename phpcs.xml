@@ -20,6 +20,15 @@
         <exclude name="Universal.Operators.DisallowShortTernary.Found"/>
     </rule>
 
+    <!-- Report translation calls that omit the plugin's text domain or use another one. -->
+    <rule ref="WordPress.WP.I18n">
+        <properties>
+            <property name="text_domain" type="array">
+                <element value="demo-plugin"/>
+            </property>
+        </properties>
+    </rule>
+
     <!-- Directories to ignore -->
     <exclude-pattern>vendor/*</exclude-pattern>
     <exclude-pattern>vendor-prefixed/*</exclude-pattern>
